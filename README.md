@@ -23,7 +23,9 @@ wechat-publisher/
 ├── settings.py        # 配置读取
 ├── mcp_bridge.py      # 可选：stdio 桥接，供只支持 command 的客户端
 ├── config.example.ini # 配置模板，复制成 config.ini 后修改
-├── start.sh           # 一键启动 / 停止
+├── start.sh           # 启动 / 停止 / 状态
+├── Dockerfile         # 容器镜像
+├── docker-compose.yml # 容器编排（安全配置走环境变量）
 └── web/               # 控制台前端（原生 HTML/CSS/JS，无构建）
 ```
 
@@ -36,11 +38,31 @@ cd wechat-publisher
 cp config.example.ini config.ini
 # 修改 config.ini：secure_entry、admin_password、secret_key
 
-./start.sh            # 启动，默认 http://127.0.0.1:8091
+./start.sh start      # 后台启动，默认 http://127.0.0.1:8091
+./start.sh status     # 查看状态
 ./start.sh stop       # 停止
+FOREGROUND=1 ./start.sh start   # 前台运行，交给 systemd / supervisor 托管
 ```
 
-依赖：Python 3.9+、`fastapi`、`uvicorn`。脚本默认使用 `/Users/chenrui/.venv` 的 Python，按需改成自己的虚拟环境。
+依赖：Python 3.9+、`fastapi`、`uvicorn`，见 `requirements.txt`。脚本默认用 `python3`，可用 `PYTHON=/path/to/python` 指定，缺依赖会自动安装。
+
+可覆盖的环境变量：`PYTHON`、`HOST`、`PORT`、`WORKERS`（默认 2）、`TRUSTED_PROXIES`、`RUN_DIR`、`LOG_FILE`。日志与 pid 文件在 `run/` 下。
+
+## Docker 部署
+
+```bash
+export WP_SECURE_ENTRY=your-entry
+export WP_ADMIN_USER=admin
+export WP_ADMIN_PASSWORD='强密码'
+export WP_SECRET_KEY="$(openssl rand -hex 32)"
+
+docker compose up -d --build
+```
+
+- 安全配置只从环境变量注入，容器内不挂载 `config.ini`
+- 数据目录 `./data` 挂载进容器，账户与 token 缓存持久化
+- 端口默认只绑定 `127.0.0.1:8091`，对外请走 Nginx / 反向代理
+- 镜像内置健康检查，探测 `GET /mcp`
 
 ## 配置
 

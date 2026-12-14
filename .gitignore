@@ -3,7 +3,9 @@ config.ini
 
 # 运行时数据：账户 AppSecret、token 缓存、调用日志
 data/
+run/
 *.log
+.env
 
 # Python
 __pycache__/

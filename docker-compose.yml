@@ -1,0 +1,19 @@
+services:
+  wechat-publisher:
+    build: .
+    image: wechat-publisher:latest
+    container_name: wechat-publisher
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8091:8091"
+    environment:
+      # 安全数据只从环境变量注入，不挂载 config.ini
+      WP_SECURE_ENTRY: ${WP_SECURE_ENTRY:?请在 .env 或环境变量里设置 WP_SECURE_ENTRY}
+      WP_ADMIN_USER: ${WP_ADMIN_USER:-admin}
+      WP_ADMIN_PASSWORD: ${WP_ADMIN_PASSWORD:?请在 .env 或环境变量里设置 WP_ADMIN_PASSWORD}
+      WP_SECRET_KEY: ${WP_SECRET_KEY:?请在 .env 或环境变量里设置 WP_SECRET_KEY}
+      HOST: 0.0.0.0
+      PORT: "8091"
+      WORKERS: "2"
+    volumes:
+      - ./data:/app/data
