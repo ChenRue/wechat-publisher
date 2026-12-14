@@ -20,9 +20,9 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from accounts import AccountStore, now_ts
-from settings import BASE_DIR, load_config, resolve_path
-from wechat import WechatClient, WechatError, explain
+from app.accounts import AccountStore, now_ts
+from app.settings import BASE_DIR, load_config, resolve_path
+from app.wechat import WechatClient, WechatError, explain
 
 cfg = load_config()
 

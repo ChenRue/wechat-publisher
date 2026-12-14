@@ -53,11 +53,11 @@ start() {
 	echo "$APP_NAME 启动 http://$HOST:$PORT（workers: $WORKERS）"
 	if [ "${FOREGROUND:-0}" = "1" ]; then
 		# 前台运行，交给 systemd / supervisor / docker 托管
-		exec "$PYTHON" -m uvicorn main:app \
+		exec "$PYTHON" -m uvicorn app.main:app \
 			--host "$HOST" --port "$PORT" --workers "$WORKERS" \
 			--proxy-headers --forwarded-allow-ips="$TRUSTED_PROXIES"
 	fi
-	nohup "$PYTHON" -m uvicorn main:app \
+	nohup "$PYTHON" -m uvicorn app.main:app \
 		--host "$HOST" --port "$PORT" --workers "$WORKERS" \
 		--proxy-headers --forwarded-allow-ips="$TRUSTED_PROXIES" \
 		>>"$LOG_FILE" 2>&1 </dev/null &

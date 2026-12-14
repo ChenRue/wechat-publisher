@@ -9,7 +9,8 @@ WORKDIR /app
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY main.py wechat.py accounts.py settings.py mcp_bridge.py ./
+COPY app ./app
+COPY mcp_bridge.py ./
 COPY web ./web
 
 RUN useradd --system --uid 10001 --no-create-home app \
@@ -27,4 +28,4 @@ EXPOSE 8091
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
     CMD python -c "import urllib.request,sys;sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8091/mcp',timeout=3).status==200 else 1)"
 
-CMD ["sh", "-c", "exec python -m uvicorn main:app --host \"$HOST\" --port \"$PORT\" --workers \"$WORKERS\" --proxy-headers --forwarded-allow-ips=\"${TRUSTED_PROXIES:-*}\""]
+CMD ["sh", "-c", "exec python -m uvicorn app.main:app --host \"$HOST\" --port \"$PORT\" --workers \"$WORKERS\" --proxy-headers --forwarded-allow-ips=\"${TRUSTED_PROXIES:-*}\""]

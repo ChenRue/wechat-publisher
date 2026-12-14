@@ -5,7 +5,7 @@
 
 from pathlib import Path
 
-BASE_DIR = Path(__file__).resolve().parent
+BASE_DIR = Path(__file__).resolve().parent.parent  # 项目根目录
 CONFIG_PATH = BASE_DIR / "config.ini"
 
 

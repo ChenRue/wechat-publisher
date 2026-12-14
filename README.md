@@ -17,16 +17,18 @@
 
 ```
 wechat-publisher/
-├── main.py            # FastAPI 入口：控制台页面、管理接口、MCP
-├── wechat.py          # 微信接口封装（token / 素材 / 草稿）
-├── accounts.py        # 账户存储与 MCP token
-├── settings.py        # 配置读取
+├── app/               # 后端代码
+│   ├── main.py        # FastAPI 入口：控制台页面、管理接口、MCP
+│   ├── wechat.py      # 微信接口封装（token / 素材 / 草稿）
+│   ├── accounts.py    # 账户存储与 MCP token
+│   └── settings.py    # 配置读取
 ├── mcp_bridge.py      # 可选：stdio 桥接，供只支持 command 的客户端
+├── web/               # 控制台前端（原生 HTML/CSS/JS，无构建）
 ├── config.example.ini # 配置模板，复制成 config.ini 后修改
 ├── start.sh           # 启动 / 停止 / 状态
 ├── Dockerfile         # 容器镜像
 ├── docker-compose.yml # 容器编排（安全配置走环境变量）
-└── web/               # 控制台前端（原生 HTML/CSS/JS，无构建）
+└── requirements.txt   # Python 依赖
 ```
 
 ## 快速开始
