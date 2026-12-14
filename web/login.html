@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>登录 · 公众号草稿控制台</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<section class="login-wrap">
+  <div class="login-card">
+    <h1 class="page-title">公众号草稿控制台</h1>
+    <p class="login-sub">登录后才能管理账户与 MCP token</p>
+    <form id="loginForm">
+      <div class="field">
+        <label>账户</label>
+        <input id="loginUser" type="text" autocomplete="username" placeholder="admin">
+      </div>
+      <div class="field">
+        <label>密码</label>
+        <input id="loginPass" type="password" autocomplete="current-password" placeholder="密码">
+      </div>
+      <p id="loginError" class="form-error" hidden></p>
+      <button id="loginBtn" class="btn btn-primary btn-block" type="submit">登录</button>
+    </form>
+    <p class="login-foot">账户密码在 config.ini 里改，安全入口也在那里改</p>
+  </div>
+</section>
+
+<script src="/static/login.js"></script>
+</body>
+</html>

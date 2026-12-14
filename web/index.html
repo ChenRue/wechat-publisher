@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>公众号草稿控制台</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<!-- 控制页（根路径，未登录由服务端重定向到安全入口） -->
+<div id="dashView" class="app">
+  <header class="topbar">
+    <div class="topbar-head">
+      <span class="page-title">公众号草稿控制台</span>
+      <span id="entryPill" class="pill pill-muted"></span>
+    </div>
+    <div class="topbar-right">
+      <span id="userPill" class="pill pill-muted"></span>
+      <button id="btnLogout" class="btn btn-ghost">退出</button>
+    </div>
+  </header>
+
+  <div id="notice" class="notice" hidden></div>
+
+  <main class="layout">
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>公众号账户</h2>
+          <p class="panel-sub">一个账户一个 mcp_access_token，智能体凭 token 调 /mcp</p>
+        </div>
+        <button id="btnCreate" class="btn btn-primary">新建账户</button>
+      </div>
+      <div id="accountList" class="account-list">
+        <div class="skeleton-row">
+          <div class="skeleton skeleton-avatar"></div>
+          <div class="skeleton-lines">
+            <div class="skeleton skeleton-line w60"></div>
+            <div class="skeleton skeleton-line w40"></div>
+          </div>
+        </div>
+        <div class="skeleton-row">
+          <div class="skeleton skeleton-avatar"></div>
+          <div class="skeleton-lines">
+            <div class="skeleton skeleton-line w60"></div>
+            <div class="skeleton skeleton-line w40"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="side">
+      <section class="panel">
+        <div class="panel-head"><h2>API IP 白名单</h2></div>
+        <div class="ip-block">
+          <div class="ip-label">服务器出口 IP</div>
+          <div class="ip-row">
+            <code id="egressIp" class="ip-value">获取中…</code>
+            <button id="btnCopyIp" class="btn btn-mini">复制</button>
+          </div>
+          <p class="tip">把这个 IP 加进微信开发者平台的 API IP 白名单，否则所有调用返回 40164。</p>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><h2>MCP 接入</h2></div>
+        <div class="mcp-block">
+          <div class="field">
+            <label>选择账户</label>
+            <div class="select-box" id="mcpSelect">
+              <button type="button" class="select-trigger" id="mcpTrigger"
+                      aria-haspopup="listbox" aria-expanded="false">
+                <span class="select-value" id="mcpValue">加载中…</span>
+                <span class="select-caret" aria-hidden="true"></span>
+              </button>
+              <ul class="select-menu" id="mcpMenu" role="listbox" hidden></ul>
+            </div>
+          </div>
+          <div class="copy-row">
+            <button id="copyCodex" class="btn btn-mini">复制 Codex</button>
+            <button id="copyTrae" class="btn btn-mini">复制 Trae</button>
+            <button id="copyWorkBuddy" class="btn btn-mini">复制 WorkBuddy</button>
+          </div>
+          <p class="tip">POST <code id="mcpPath">/mcp</code>，JSON 体里带账户 token：</p>
+          <pre id="mcpSample" class="code-block"></pre>
+          <ul id="mcpActions" class="action-list"></ul>
+        </div>
+      </section>
+    </aside>
+  </main>
+</div>
+
+<!-- 新建账户 -->
+<div id="createModal" class="modal" hidden>
+  <div class="modal-box modal-box-form">
+    <div class="modal-head">
+      <div>
+        <h3>新建公众号账户</h3>
+        <p class="modal-sub">填公众号的 AppID / AppSecret，创建后生成专属 MCP token</p>
+      </div>
+      <button id="createClose" class="btn btn-ghost">关闭</button>
+    </div>
+
+    <div class="modal-body">
+      <p id="createError" class="form-error" hidden></p>
+
+      <div class="field">
+        <label>公众号 AppID <span class="req">*</span></label>
+        <input id="accAppid" type="text" placeholder="wx 开头">
+      </div>
+      <div class="field">
+        <label>公众号 AppSecret <span class="req">*</span></label>
+        <input id="accSecret" type="text" placeholder="只在服务端保存，前端只回显尾号">
+      </div>
+      <p class="tip">昵称、头像、账号类型、主体类型、认证状态都会在创建时从微信动态获取，不用手填。</p>
+
+      <div id="createdBox" class="created-box" hidden>
+        <div class="created-title">mcp_access_token</div>
+        <div class="token-row">
+          <code id="createdToken" class="token-value"></code>
+          <button id="btnCopyToken" class="btn btn-mini">复制</button>
+        </div>
+        <p class="tip" id="createdHint"></p>
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button id="createCancel" class="btn btn-ghost">取消</button>
+      <button id="createSubmit" class="btn btn-primary">创建</button>
+    </div>
+  </div>
+</div>
+
+<!-- 二次确认 -->
+<div id="confirmModal" class="modal" hidden>
+  <div class="modal-box modal-box-sm">
+    <div class="modal-head"><h3>确认操作</h3></div>
+    <p id="confirmText" class="modal-sub"></p>
+    <div class="modal-actions">
+      <button id="confirmCancel" class="btn btn-ghost">取消</button>
+      <button id="confirmOk" class="btn btn-danger">删除</button>
+    </div>
+  </div>
+</div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

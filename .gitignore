@@ -1,0 +1,14 @@
+# 本地配置：含管理员密码与 secret_key，不入库
+config.ini
+
+# 运行时数据：账户 AppSecret、token 缓存、调用日志
+data/
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# macOS
+.DS_Store
