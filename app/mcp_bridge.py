@@ -15,7 +15,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-BASE_DIR = Path(__file__).resolve().parent
+BASE_DIR = Path(__file__).resolve().parent.parent  # 项目根目录
 DEFAULT_ENDPOINT = "http://127.0.0.1:8091/mcp"
 PROTOCOL_VERSION = "2024-11-05"
 

@@ -21,8 +21,8 @@ wechat-publisher/
 │   ├── main.py        # FastAPI 入口：控制台页面、管理接口、MCP
 │   ├── wechat.py      # 微信接口封装（token / 素材 / 草稿）
 │   ├── accounts.py    # 账户存储与 MCP token
-│   └── settings.py    # 配置读取
-├── mcp_bridge.py      # 可选：stdio 桥接，供只支持 command 的客户端
+│   ├── settings.py    # 配置读取
+│   └── mcp_bridge.py  # stdio 桥接，供只支持 command 的客户端
 ├── web/               # 控制台前端（原生 HTML/CSS/JS，无构建）
 ├── config.example.ini # 配置模板，复制成 config.ini 后修改
 ├── start.sh           # 启动 / 停止 / 状态
@@ -123,7 +123,7 @@ docker compose up -d --build
   "mcpServers": {
     "wechat-publisher": {
       "command": "/path/to/python",
-      "args": ["/path/to/wechat-publisher/mcp_bridge.py"],
+      "args": ["/path/to/wechat-publisher/app/mcp_bridge.py"],
       "env": { "WECHAT_MCP_TOKEN": "<mcp_access_token>", "WECHAT_MCP_URL": "http://127.0.0.1:8091/mcp" }
     }
   }

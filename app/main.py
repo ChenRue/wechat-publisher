@@ -298,7 +298,7 @@ async def api_server_info(request: Request):
             "port": cfg.get("port", "8091"),
             "bridge": {
                 "command": sys.executable,
-                "script": str(BASE_DIR / "mcp_bridge.py"),
+                "script": str(BASE_DIR / "app" / "mcp_bridge.py"),
             },
         }
     )
