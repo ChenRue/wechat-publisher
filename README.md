@@ -78,6 +78,7 @@ docker compose up -d --build
 | `secret_key` | 会话签名密钥，至少 16 位随机字符 |
 | `session_ttl` | 会话有效期（秒），默认 12 小时 |
 | `data_dir` | 账户、token 缓存、调用日志的存放目录 |
+| `max_drafts` | 查询草稿时最多扫描的条数，默认 200 |
 
 安全项支持环境变量覆盖：`WP_SECURE_ENTRY`、`WP_ADMIN_USER`、`WP_ADMIN_PASSWORD`、`WP_SECRET_KEY`，优先级高于配置文件，均无代码内默认值，缺失即拒绝启动。
 

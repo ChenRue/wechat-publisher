@@ -11,7 +11,6 @@ import hmac
 import json
 import os
 import re
-import sys
 import time
 import urllib.request
 from pathlib import Path
@@ -22,7 +21,8 @@ from fastapi.staticfiles import StaticFiles
 
 from app.accounts import AccountStore, now_ts
 from app.settings import BASE_DIR, load_config, resolve_path
-from app.wechat import WechatClient, WechatError, explain
+from app.tools import ACTIONS, ACTION_MAP, TOOLS
+from app.wechat import WechatClient, WechatError
 
 cfg = load_config()
 
@@ -30,6 +30,9 @@ WEB_DIR = BASE_DIR / "web"
 DATA_DIR = resolve_path(cfg.get("data_dir"), "data")
 TOKEN_DIR = DATA_DIR / "tokens"
 MCP_LOG = DATA_DIR / "mcp.log"
+# 草稿最多扫描条数，避免无限翻页；可用 config.ini 的 max_drafts 覆盖
+MAX_DRAFTS = int(cfg.get("max_drafts") or 200)
+PAGE_SIZE = 20
 
 def require_secure(key, env_name):
     """安全数据只从环境变量或 config.ini 读，代码里不留任何默认值。"""
@@ -249,13 +252,18 @@ async def api_accounts(request: Request):
     return ok({"items": [public_account(a) for a in accounts]})
 
 
+APPID_RE = re.compile(r"^wx[0-9a-fA-F]{16}$")
+
+
 @app.post("/api/accounts")
 async def api_create_account(request: Request, payload: dict):
     require_user(request)
     appid = str(payload.get("appid", "")).strip()
     appsecret = str(payload.get("appsecret", "")).strip()
-    if not appid or not appsecret:
-        return fail("AppID 和 AppSecret 都不能为空")
+    if not APPID_RE.match(appid):
+        return fail("AppID 格式不对，应为 wx 开头共 18 位")
+    if not 16 <= len(appsecret) <= 64:
+        return fail("AppSecret 长度不对，应为 16-64 位")
 
     # 只有 AppID / AppSecret：昵称、头像、类型全从微信动态获取
     client = WechatClient(appid, appsecret, TOKEN_DIR)
@@ -296,10 +304,6 @@ async def api_server_info(request: Request):
             "entry": ENTRY,
             "egress_ip": public_ip(),
             "port": cfg.get("port", "8091"),
-            "bridge": {
-                "command": sys.executable,
-                "script": str(BASE_DIR / "app" / "mcp_bridge.py"),
-            },
         }
     )
 
@@ -363,114 +367,57 @@ def _log_mcp(account_id, action, ok_flag, detail):
         pass
 
 
-def _all_drafts(client, with_content, max_scan=200):
-    """翻页取全部草稿，最多 max_scan 条。"""
+def _all_drafts(client, with_content):
+    """翻页取全部草稿，最多 MAX_DRAFTS 条，每页 PAGE_SIZE 条。"""
     items = []
     offset = 0
-    while offset < max_scan:
-        result = client.list_drafts(offset, 20, with_content)
+    while offset < MAX_DRAFTS:
+        result = client.list_drafts(offset, PAGE_SIZE, with_content)
         page = result.get("item", [])
         items.extend(page)
-        offset += 20
-        if len(page) < 20:
+        offset += PAGE_SIZE
+        if len(page) < PAGE_SIZE:
             break
     return {"total_count": len(items), "item_count": len(items), "item": items}
 
 
-MCP_ACTIONS = {
-    "list_drafts": "查询所有草稿",
-    "get_draft": "查询单篇草稿（含正文与临时链接）",
-    "create_draft": "创建草稿",
-    "update_draft": "编辑草稿",
-    "delete_draft": "删除草稿",
-    "preview_url": "获取微信预览页临时链接",
-}
+MCP_ACTIONS = {name: meta["desc"] for name, meta in ACTIONS.items()}
 
-# MCP 协议里暴露的工具：名称 = wechat_ + 动作名
-MCP_TOOLS = [
-    {
-        "name": "wechat_list_drafts",
-        "description": "查询公众号草稿列表（自动翻页取全部，最多 200 条）",
-        "inputSchema": {
-            "type": "object",
-            "properties": {
-                "with_content": {
-                    "type": "boolean",
-                    "description": "是否同时返回正文 HTML，默认 false",
-                }
-            },
-        },
-    },
-    {
-        "name": "wechat_get_draft",
-        "description": "查询单篇草稿，返回正文与微信临时预览链接",
-        "inputSchema": {
-            "type": "object",
-            "properties": {"media_id": {"type": "string", "description": "草稿 media_id"}},
-            "required": ["media_id"],
-        },
-    },
-    {
-        "name": "wechat_create_draft",
-        "description": "创建草稿，articles 结构与微信 draft/add 一致",
-        "inputSchema": {
-            "type": "object",
-            "properties": {
-                "articles": {
-                    "type": "array",
-                    "description": "草稿文章数组，thumb_media_id 必填",
-                    "items": {"type": "object"},
-                }
-            },
-            "required": ["articles"],
-        },
-    },
-    {
-        "name": "wechat_update_draft",
-        "description": "编辑草稿，字段全量覆盖",
-        "inputSchema": {
-            "type": "object",
-            "properties": {
-                "media_id": {"type": "string"},
-                "article": {"type": "object", "description": "新的文章对象"},
-                "index": {"type": "integer", "description": "多图文里的第几篇，默认 0"},
-            },
-            "required": ["media_id", "article"],
-        },
-    },
-    {
-        "name": "wechat_delete_draft",
-        "description": "删除草稿，不可恢复",
-        "inputSchema": {
-            "type": "object",
-            "properties": {"media_id": {"type": "string"}},
-            "required": ["media_id"],
-        },
-    },
-    {
-        "name": "wechat_preview_url",
-        "description": "获取该草稿的微信预览页临时链接（会过期）",
-        "inputSchema": {
-            "type": "object",
-            "properties": {"media_id": {"type": "string"}},
-            "required": ["media_id"],
-        },
-    },
-]
+
+
+def _media_id(params):
+    media_id = str(params.get("media_id", "")).strip()
+    if not media_id:
+        raise ValueError("media_id 不能为空")
+    if len(media_id) > 256:
+        raise ValueError("media_id 过长")
+    return media_id
+
+
+def _index(params):
+    raw = params.get("index", 0)
+    if isinstance(raw, bool):
+        raise ValueError("index 必须是整数")
+    try:
+        value = int(raw)
+    except (TypeError, ValueError):
+        raise ValueError("index 必须是整数")
+    if value < 0:
+        raise ValueError("index 不能为负数")
+    return value
 
 
 def run_action(account, action, params):
     """执行一个动作，参数不合法抛 ValueError，微信报错抛 WechatError。"""
+    if not isinstance(params, dict):
+        raise ValueError("params 必须是对象")
     client = client_for(account)
 
     if action == "list_drafts":
         return _all_drafts(client, bool(params.get("with_content", False)))
 
     if action == "get_draft":
-        media_id = str(params.get("media_id", "")).strip()
-        if not media_id:
-            raise ValueError("media_id 不能为空")
-        article = client.get_draft(media_id)
+        article = client.get_draft(_media_id(params))
         if article is None:
             raise ValueError("草稿不存在或已被删除")
         return article
@@ -479,29 +426,25 @@ def run_action(account, action, params):
         articles = params.get("articles")
         if not isinstance(articles, list) or not articles:
             raise ValueError("articles 必须是非空数组")
+        if not all(isinstance(item, dict) for item in articles):
+            raise ValueError("articles 里每一项都必须是对象")
         return {"media_id": client.add_draft(articles)}
 
     if action == "update_draft":
-        media_id = str(params.get("media_id", "")).strip()
+        media_id = _media_id(params)
         article = params.get("article")
-        if not media_id:
-            raise ValueError("media_id 不能为空")
         if not isinstance(article, dict):
             raise ValueError("article 必须是对象")
-        client.update_draft(media_id, int(params.get("index", 0)), article)
+        client.update_draft(media_id, _index(params), article)
         return {"media_id": media_id, "updated": True}
 
     if action == "delete_draft":
-        media_id = str(params.get("media_id", "")).strip()
-        if not media_id:
-            raise ValueError("media_id 不能为空")
+        media_id = _media_id(params)
         client.delete_draft(media_id)
         return {"media_id": media_id, "deleted": True}
 
     if action == "preview_url":
-        media_id = str(params.get("media_id", "")).strip()
-        if not media_id:
-            raise ValueError("media_id 不能为空")
+        media_id = _media_id(params)
         article = client.get_draft(media_id)
         if article is None:
             raise ValueError("草稿不存在或已被删除")
@@ -519,7 +462,7 @@ async def mcp_help():
         {
             "transport": "MCP Streamable HTTP（JSON-RPC 2.0）",
             "auth": "Authorization: Bearer <mcp_access_token>",
-            "tools": [t["name"] for t in MCP_TOOLS],
+            "tools": [t["name"] for t in TOOLS],
             "legacy": "POST {mcp_access_token, action, params} 仍然可用",
         }
     )
@@ -580,7 +523,7 @@ async def mcp_rpc(request, payload):
         return _rpc_error(rid, -32003, "该账户已被禁用", status=403)
 
     if method == "tools/list":
-        return _rpc_result(rid, {"tools": MCP_TOOLS})
+        return _rpc_result(rid, {"tools": TOOLS})
 
     if method == "tools/call":
         name = str(params.get("name", ""))

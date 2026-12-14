@@ -337,7 +337,6 @@
       state.entry = d.entry;
       $('egressIp').textContent = d.egress_ip || '获取失败，请手动查服务器出口 IP';
       $('egressIp').setAttribute('data-ip', d.egress_ip || '');
-      state.bridge = d.bridge || {};
       $('mcpPath').textContent = location.origin + '/mcp';
       renderMcpSample();
     }).catch(function (e) {

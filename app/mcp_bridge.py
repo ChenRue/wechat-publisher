@@ -16,89 +16,12 @@ import urllib.request
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent  # 项目根目录
+sys.path.insert(0, str(BASE_DIR))
+
+from app.tools import ACTION_MAP, TOOLS  # noqa: E402  与 HTTP 服务共用工具定义
+
 DEFAULT_ENDPOINT = "http://127.0.0.1:8091/mcp"
 PROTOCOL_VERSION = "2024-11-05"
-
-TOOLS = [
-    {
-        "name": "wechat_list_drafts",
-        "description": "查询公众号草稿箱里的全部草稿（自动翻页）。with_content=true 时连正文 HTML 一起返回。",
-        "inputSchema": {
-            "type": "object",
-            "properties": {
-                "with_content": {
-                    "type": "boolean",
-                    "description": "是否返回正文 HTML，默认 false",
-                }
-            },
-        },
-    },
-    {
-        "name": "wechat_get_draft",
-        "description": "按 media_id 查询单篇草稿，返回标题、作者、摘要、正文 HTML 和微信临时预览链接。",
-        "inputSchema": {
-            "type": "object",
-            "properties": {"media_id": {"type": "string", "description": "草稿 media_id"}},
-            "required": ["media_id"],
-        },
-    },
-    {
-        "name": "wechat_create_draft",
-        "description": "新建草稿。articles 数组字段与微信 draft/add 一致，封面 thumb_media_id 必填。",
-        "inputSchema": {
-            "type": "object",
-            "properties": {
-                "articles": {
-                    "type": "array",
-                    "description": "文章数组，最多 8 篇",
-                    "items": {"type": "object"},
-                }
-            },
-            "required": ["articles"],
-        },
-    },
-    {
-        "name": "wechat_update_draft",
-        "description": "编辑草稿里的第 index 篇文章，字段全量覆盖，media_id 保持不变。",
-        "inputSchema": {
-            "type": "object",
-            "properties": {
-                "media_id": {"type": "string"},
-                "article": {"type": "object", "description": "文章对象，字段同 draft/add"},
-                "index": {"type": "integer", "description": "第几篇，从 0 开始，默认 0"},
-            },
-            "required": ["media_id", "article"],
-        },
-    },
-    {
-        "name": "wechat_delete_draft",
-        "description": "删除草稿，不可恢复。",
-        "inputSchema": {
-            "type": "object",
-            "properties": {"media_id": {"type": "string"}},
-            "required": ["media_id"],
-        },
-    },
-    {
-        "name": "wechat_preview_url",
-        "description": "获取草稿的微信预览页临时链接（会过期，需要时重新获取）。",
-        "inputSchema": {
-            "type": "object",
-            "properties": {"media_id": {"type": "string"}},
-            "required": ["media_id"],
-        },
-    },
-]
-
-# MCP 工具名 -> 本项目 /mcp 的 action
-ACTION_MAP = {
-    "wechat_list_drafts": "list_drafts",
-    "wechat_get_draft": "get_draft",
-    "wechat_create_draft": "create_draft",
-    "wechat_update_draft": "update_draft",
-    "wechat_delete_draft": "delete_draft",
-    "wechat_preview_url": "preview_url",
-}
 
 
 def log(text):
